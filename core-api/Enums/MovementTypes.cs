@@ -4,5 +4,6 @@
     {
         Income,
         Expense,
+        Transfer,
     }
 }

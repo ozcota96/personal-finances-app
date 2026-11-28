@@ -81,6 +81,8 @@ builder.Services.AddScoped<IAccountsService, AccountsService>();
 builder.Services.AddScoped<IMovementsService, MovementsService>();
 builder.Services.AddScoped<ICategoriesService, CategoriesService>();
 builder.Services.AddScoped<ISubcategoriesService, SubcategoriesService>();
+builder.Services.AddScoped<ICardsService, DebitCardService>();
+builder.Services.AddScoped<ICardsService, CreditCardService>();
 builder.Services.AddScoped<JwtTokenService>();
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle

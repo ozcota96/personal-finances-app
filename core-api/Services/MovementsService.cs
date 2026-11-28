@@ -11,11 +11,18 @@ namespace core_api.Services
     {
         private readonly IMovementRepository _movementRepository;
         private readonly IAccountsRepository _accountRepository;
+        private readonly ICardsService _debitCardService;
+        private readonly ICardsService _creditCardService;
 
-        public MovementsService(IMovementRepository movementRepository, IAccountsRepository accountRepository)
+        public MovementsService(IMovementRepository movementRepository, 
+            IAccountsRepository accountRepository,
+            ICardsService bankAccountService,
+            ICardsService creditCardService)
         {
             _movementRepository = movementRepository;
             _accountRepository = accountRepository;
+            _debitCardService = bankAccountService;
+            _creditCardService = creditCardService;
         }
 
         public async Task<IList<GetMovementDto>> GetDashboardMovements(int userId, int month, int year)
@@ -54,11 +61,14 @@ namespace core_api.Services
             if (account is null)
                 return null;
 
-            account.Balance += movement.Type == MovementTypes.Income
-                ? movement.Amount
-                : -movement.Amount;
-
-            await _accountRepository.UpdateAccountAsync(account);
+            if(account.Type == AccountTypes.DebitCard)
+            {
+                await _debitCardService.AddMovement(account, movement);
+            }
+            else if (account.Type == AccountTypes.CreditCard)
+            {
+                await _creditCardService.AddMovement(account, movement);
+            }
 
             return await _movementRepository.AddMovementAsync(movement);
         }
