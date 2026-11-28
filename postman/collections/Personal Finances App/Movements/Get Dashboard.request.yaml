@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{localhost}}/movements/dashboard?month=11&year=2026"
+method: GET
+queryParams:
+  month: "11"
+  year: "2026"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_04sz}}"
+order: 3000

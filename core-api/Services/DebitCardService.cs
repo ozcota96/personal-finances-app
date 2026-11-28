@@ -8,6 +8,9 @@ namespace core_api.Services
     public class DebitCardService : ICardsService
     {
         private readonly IAccountsRepository _accountRepository;
+
+        public AccountTypes AccountType => AccountTypes.DebitCard;
+
         public DebitCardService(IAccountsRepository accountsRepository)
         {
             _accountRepository = accountsRepository;
@@ -15,16 +18,16 @@ namespace core_api.Services
 
         public async Task AddMovement(Account account, Movement movement)
         {
-            account.Balance += movement.Type == MovementTypes.Income
-                ? movement.Amount
-                : -movement.Amount;
+            account.Balance += GetBalanceDelta(movement);
 
             await _accountRepository.UpdateAccountAsync(account);
         }
 
-        public Task UpdateMovement(Account account, Movement movement)
+        public decimal GetBalanceDelta(Movement movement)
         {
-            throw new NotImplementedException();
+            return movement.Type == MovementTypes.Income
+                ? movement.Amount
+                : -movement.Amount;
         }
     }
 }
