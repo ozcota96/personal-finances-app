@@ -3,23 +3,31 @@ url: "{{localhost}}/movements"
 method: POST
 body:
   type: json
-  content: "{\r
+  content: "// Income = 0\r
 
-    \    \"amount\": 5000,\r
+    // Expense = 1\r
 
-    \    \"description\": \"Renta\",\r
+    // Transfer = 2\r
+
+    \r
+
+    {\r
+
+    \    \"amount\": 500,\r
+
+    \    \"description\": \"Disney+\",\r
 
     \    \"type\": 1,\r
 
-    \    \"date\": \"2025-12-11\",\r
+    \    \"date\": \"2026-11-28\",\r
 
-    \    \"accountId\": 1,\r
+    \    \"accountId\": 16,\r
 
-    \    \"categoryId\": 4\r
+    \    \"categoryId\": 16\r
 
     }"
 auth:
   type: bearer
   credentials:
-    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJiYmFubmVyQGV4YW1wbGUuY29tIiwiRmlyc3ROYW1lIjoiQnJ1Y2UiLCJMYXN0TmFtZSI6IkJhbm5lciIsImV4cCI6MTc2NTQ5NzM3MSwiaXNzIjoicGVyc29uYWwtZmluYW5jZXMtYXBpIiwiYXVkIjoicGVyc29uYWwtZmluYW5jZXMtdWkifQ.bh5NbY1Nhz6C2Qa1Qqk6TqdfU0Jw3uNHIVbS1SLty2g
+    token: "{{json_web_token_04sz}}"
 order: 1000

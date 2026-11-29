@@ -5,11 +5,23 @@ body:
   type: json
   content: "{\r
 
-    \    \"name\": \"nomina\",\r
+    \    \"name\": \"Clasica\",\r
 
-    \    \"initialBalance\": 10000,\r
+    \    \"balance\": 10000,\r
+
+    \    \"type\": 1,\r
+
+    \    \"statementClosingDay\": 13,\r
+
+    \    \"creditLimit\": 150000,\r
+
+    \    \"paymentDueDay\": 3,\r
 
     \    \"userId\": 1\r
 
     }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_1ejs}}"
 order: 1000

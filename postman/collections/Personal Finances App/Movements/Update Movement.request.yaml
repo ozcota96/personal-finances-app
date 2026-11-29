@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{localhost}}/movements/71"
+method: PUT
+body:
+  type: json
+  content: "// Income = 0\r
+
+    // Expense = 1\r
+
+    // Transfer = 2\r
+
+    \r
+
+    {\r
+
+    \    \"amount\": 500,\r
+
+    \    \"description\": \"Disney+\",\r
+
+    \    \"type\": 1,\r
+
+    \    \"date\": \"2026-11-28\",\r
+
+    \    \"accountId\": 1,\r
+
+    \    \"categoryId\": 16\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_04sz}}"
+order: 4000

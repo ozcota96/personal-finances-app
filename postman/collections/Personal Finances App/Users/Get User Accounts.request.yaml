@@ -1,4 +1,8 @@
 $kind: http-request
 url: "{{localhost}}/users/1/accounts"
 method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_04sz}}"
 order: 5000

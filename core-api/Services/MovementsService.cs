@@ -11,11 +11,15 @@ namespace core_api.Services
     {
         private readonly IMovementRepository _movementRepository;
         private readonly IAccountsRepository _accountRepository;
+        private readonly IReadOnlyDictionary<AccountTypes, ICardsService> _cardsServices;
 
-        public MovementsService(IMovementRepository movementRepository, IAccountsRepository accountRepository)
+        public MovementsService(IMovementRepository movementRepository, 
+            IAccountsRepository accountRepository,
+            IEnumerable<ICardsService> cardsServices)
         {
             _movementRepository = movementRepository;
             _accountRepository = accountRepository;
+            _cardsServices = cardsServices.ToDictionary(service => service.AccountType);
         }
 
         public async Task<IList<GetMovementDto>> GetDashboardMovements(int userId, int month, int year)
@@ -54,11 +58,7 @@ namespace core_api.Services
             if (account is null)
                 return null;
 
-            account.Balance += movement.Type == MovementTypes.Income
-                ? movement.Amount
-                : -movement.Amount;
-
-            await _accountRepository.UpdateAccountAsync(account);
+            await GetCardService(account.Type).AddMovement(account, movement);
 
             return await _movementRepository.AddMovementAsync(movement);
         }
@@ -66,47 +66,62 @@ namespace core_api.Services
         public async Task<bool> UpdateMovement(int movementId, UpdateMovementDto movementDto, int userId)
         {
             var movement = await _movementRepository.GetMovementByIdAsync(movementId);
-            if (movement is null)
+
+            if (movement?.Account is null)
                 return false;
 
-            if (movement.Account is null)
+            if(movement.Account.UserId != userId)
                 return false;
 
-            var oldType = movement.Type;
-            var newType = (MovementTypes)movementDto.Type;
+            var newAccount = await _accountRepository.GetAccountByIdAsync(movementDto.AccountId);
 
-            decimal oldSigned = oldType == MovementTypes.Expense ? -movement.Amount : movement.Amount;
-            decimal newSigned = newType == MovementTypes.Expense ? -movementDto.Amount : movementDto.Amount;
+            if (newAccount is null || newAccount.UserId != userId)
+                return false;
 
-            if (movementDto.AccountId != movement.AccountId)
+            var oldAccount = movement.Account;
+            var oldDelta = GetCardService(oldAccount.Type).GetBalanceDelta(movement);
+
+            var updatedMovement = new Movement
             {
-                var newAccount = await _accountRepository.GetAccountByIdAsync(movementDto.AccountId);
-                if (newAccount is null)
-                {
-                    return false;
-                }
-                
-                movement.Account.Balance -= oldSigned;
-                newAccount.Balance += newSigned;
+                Id = movement.Id,
+                AccountId = movementDto.AccountId,
+                Amount = movementDto.Amount,
+                Description = movementDto.Description,
+                CategoryId = movementDto.CategoryId,
+                SubcategoryId = movementDto.SubcategoryId,
+                Date = DateTime.SpecifyKind(movementDto.Date, DateTimeKind.Utc),
+                Type = (MovementTypes)movementDto.Type,
+                // History columns
+                CreatedAt = movement.CreatedAt,
+                UpdatedAt = DateTime.UtcNow,
+                UpdatedBy = userId
+            };
 
-                await _accountRepository.UpdateAccountAsync(movement.Account);
-                await _accountRepository.UpdateAccountAsync(newAccount);
+            var newDelta = GetCardService(newAccount.Type).GetBalanceDelta(updatedMovement);
 
-                movement.AccountId = movementDto.AccountId;
-                movement.Account = newAccount;
+            if (movementDto.AccountId == movement.AccountId)
+            {
+                oldAccount.Balance += newDelta - oldDelta;
             }
             else
             {
-                var detla = newSigned - oldSigned;
-                movement.Account.Balance += detla;
-
-                await _accountRepository.UpdateAccountAsync(movement.Account);
+                oldAccount.Balance -= oldDelta;
+                newAccount.Balance += newDelta;
             }
 
+            await _accountRepository.UpdateAccountAsync(oldAccount);
+
+            if (movementDto.AccountId != movement.AccountId)
+            {
+                await _accountRepository.UpdateAccountAsync(newAccount);
+            }
+
+            movement.AccountId = movementDto.AccountId;
+            movement.Account = newAccount;
             movement.Amount = movementDto.Amount;
-            movement.Type = newType;
+            movement.Type = updatedMovement.Type;
             movement.Description = movementDto.Description;
-            movement.Date = DateTime.SpecifyKind(movementDto.Date, DateTimeKind.Utc);
+            movement.Date = updatedMovement.Date;
             movement.CategoryId = movementDto.CategoryId;
             movement.SubcategoryId = movementDto.SubcategoryId;
             // History columns
@@ -124,13 +139,11 @@ namespace core_api.Services
             if (movement is null)
                 return false;
 
-            decimal oldSigned = movement.Type == MovementTypes.Expense ? -movement.Amount : movement.Amount;
-
             var account = await _accountRepository.GetAccountByIdAsync(movement.AccountId);
             if (account is null)
                 return false;
 
-            account.Balance += -oldSigned;
+            account.Balance -= GetCardService(account.Type).GetBalanceDelta(movement);
             await _accountRepository.UpdateAccountAsync(account);
 
             movement.IsDeleted = true;
@@ -140,6 +153,16 @@ namespace core_api.Services
 
             await _movementRepository.DeleteMovementAsync(movement);
             return true;
+        }
+
+        private ICardsService GetCardService(AccountTypes accountType)
+        {
+            return _cardsServices.TryGetValue(accountType, out var service) ? 
+                service 
+                : throw new ArgumentOutOfRangeException(
+                    nameof(accountType),
+                    accountType,
+                    "Unsupported account type.");
         }
     }
 }
